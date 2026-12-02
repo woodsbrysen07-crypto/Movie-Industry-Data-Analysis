@@ -1,0 +1,24 @@
+MOVIE INDUSTRY DATA ANALYSIS — VERIFIED RESULTS
+
+Dataset: 7,668 rows, 15 columns
+Year field range: 1980–2020
+Exact duplicate rows: 0
+Rows with positive, non-missing budget and gross: 5,436 (70.9%)
+
+Pearson correlation (budget, gross): 0.740395
+Pearson p-value: 0
+Simple linear regression R-squared: 0.548185
+Regression slope: 3.334280 dollars gross per budget dollar
+Regression intercept: -16825009.95
+
+Mean budget: $35,938,638
+Median budget: $21,000,000
+Mean gross: $103,004,458
+Median gross: $36,711,988
+
+Highest median-gross genre (minimum 20 movies): Animation
+Median gross: $189,305,134
+Number of movies in genre group: 278
+
+Interpretation: budget and gross have a strong positive association in this sample.
+This does not establish causation, and gross revenue is not profit.
