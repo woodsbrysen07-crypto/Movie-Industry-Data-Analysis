@@ -1,0 +1,123 @@
+---
+title: "Movie Industry Data Analysis"
+subtitle: "Production Budgets, Box-Office Revenue, and Genre"
+author: "Student Name"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    theme: readable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE,
+                      fig.width=8, fig.height=5)
+library(tidyverse)
+movies <- read_csv("../Data/movies.csv", show_col_types=FALSE)
+analysis_movies <- movies %>%
+  filter(!is.na(budget), !is.na(gross), budget > 0, gross > 0)
+genre_summary <- analysis_movies %>%
+  group_by(genre) %>%
+  summarise(movie_count=n(), median_gross=median(gross),
+            mean_gross=mean(gross), median_budget=median(budget),
+            .groups="drop") %>%
+  filter(movie_count >= 20) %>%
+  arrange(desc(median_gross))
+```
+
+# Summary
+
+This project examines whether movies with larger production budgets tend to earn higher box-office gross revenue and compares gross revenue across genres. The uploaded dataset contains `r nrow(movies)` rows and `r ncol(movies)` columns. The budget-and-gross analysis uses `r nrow(analysis_movies)` movies with positive, non-missing values for both variables.
+
+# Purpose and research questions
+
+The primary research question is: **Are movies with larger production budgets associated with higher box-office gross revenue?**
+
+The secondary question is: **How does median box-office gross differ across genres with at least 20 usable movies?**
+
+# Data
+
+The data comes from the Movie Industry Dataset repository by Daniel Grijalva:
+<https://github.com/danielgrijalva/movie-stats>
+
+The uploaded copy has a year range of `r min(movies$year, na.rm=TRUE)` to `r max(movies$year, na.rm=TRUE)`. Variables include movie name, rating, genre, year, IMDb score, votes, director, writer, star, country, budget, gross, production company, and runtime.
+
+```{r data-checks}
+dim(movies)
+sum(duplicated(movies))
+sort(colSums(is.na(movies)), decreasing=TRUE)
+```
+
+For the primary analysis, rows with missing or non-positive budget or gross values are excluded. This avoids treating missing budgets coded as zero as real production costs. The dataset has `r sum(is.na(movies$budget))` missing budgets and `r sum(is.na(movies$gross))` missing gross values.
+
+# Exploratory analysis
+
+```{r descriptive-statistics}
+analysis_movies %>%
+  summarise(across(c(budget, gross, runtime, score, votes),
+                   list(mean=~mean(.,na.rm=TRUE),
+                        median=~median(.,na.rm=TRUE),
+                        sd=~sd(.,na.rm=TRUE))))
+```
+
+```{r budget-histogram}
+ggplot(analysis_movies, aes(budget/1e6)) +
+  geom_histogram(bins=35) +
+  labs(title="Distribution of Movie Production Budgets",
+       x="Budget (millions of dollars)", y="Number of movies") +
+  theme_minimal()
+```
+
+```{r gross-histogram}
+ggplot(analysis_movies, aes(gross/1e6)) +
+  geom_histogram(bins=35) +
+  labs(title="Distribution of Box-Office Gross Revenue",
+       x="Gross (millions of dollars)", y="Number of movies") +
+  theme_minimal()
+```
+
+# Results: budget and gross revenue
+
+```{r correlation}
+cor(analysis_movies$budget, analysis_movies$gross, use="complete.obs")
+```
+
+```{r regression}
+model <- lm(gross ~ budget, data=analysis_movies)
+summary(model)
+```
+
+```{r scatterplot}
+ggplot(analysis_movies, aes(budget/1e6, gross/1e6)) +
+  geom_point(alpha=.22) + geom_smooth(method="lm", se=TRUE) +
+  labs(title="Production Budget and Box-Office Gross",
+       x="Budget (millions of dollars)", y="Gross (millions of dollars)") +
+  theme_minimal()
+```
+
+The correlation describes the strength and direction of a linear association. The regression line summarizes the average relationship in this sample. Neither result establishes that increasing a budget causes a movie to earn more.
+
+# Results: genre comparison
+
+```{r genre-table}
+genre_summary
+```
+
+```{r genre-plot}
+genre_summary %>%
+  ggplot(aes(reorder(genre, median_gross), median_gross/1e6)) +
+  geom_col() + coord_flip() +
+  labs(title="Median Box-Office Gross by Genre",
+       x="Genre", y="Median gross (millions of dollars)") +
+  theme_minimal()
+```
+
+# Conclusion and limitations
+
+The completed analysis should be interpreted as an exploration of patterns in this dataset. Box-office gross is not profit because the dataset does not include every marketing, distribution, and other cost. Budget and gross values are missing for some movies, monetary amounts are not adjusted for inflation, and unusually successful films may influence averages and the regression line. The findings cannot establish causation and may not represent all movies or current industry conditions.
+
+# References
+
+Grijalva, D. (n.d.). *Movie Industry Dataset*. GitHub. <https://github.com/danielgrijalva/movie-stats>
